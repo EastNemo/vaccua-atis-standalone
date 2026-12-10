@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>ATIS Tools</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</head>
+
+<body>
+
+<header class="navbar">
+    <div class="brand">
+        vACC Ukraine
+    </div>
+
+    <div class="time">
+        <span id="local-clock"></span>
+        <span id="utc-clock"></span>
+    </div>
+</header>
+
+
+<main class="container">
+
+    <h1>ATC Tools</h1>
+
+    <section class="atis-card">
+
+        <div class="card-title">
+            <span class="link-icon">🔗</span>
+            <h2>ATIS URL</h2>
+        </div>
+
+
+        <!-- EuroScope URL -->
+        <div class="url-wrapper">
+            <input
+                id="euroscope-link"
+                class="url-input"
+                type="text"
+                value="{{ atis_url }}"
+                readonly
+            >
+
+            <button
+                id="copy-link"
+                class="copy-button"
+                type="button"
+            >
+                Copy
+            </button>
+
+        </div>
+
+        <div class="euroscope-link-note">
+            This EuroScope link stays unchanged. Each airport has one shared ATIS configuration used by both the portal preview and EuroScope. Browsing is read-only until you take control of that airport.
+        </div>
+
+        <!-- Airport manual entry -->
+        <div class="form-group">
+
+            <label>Airport</label>
+
+            <div class="airport-buttons">
+                <button
+                    id="ukbb-button"
+                    type="button"
+                    class="airport-button"
+                    data-approach="UKBB"
+                >
+                    UKBB
+                </button>
+
+                <button
+                    id="ukkk-button"
+                    type="button"
+                    class="airport-button"
+                    data-approach="UKKK"
+                >
+                    UKKK
+                </button>
+
+                <button
+                    id="UKLL-button"
+                    type="button"
+                    class="airport-button"
+                    data-approach="UKLL"
+                >
+                    UKLL
+                </button>
+
+                <button
+                    id="ukoo-button"
+                    type="button"
+                    class="airport-button"
+                    data-approach="UKOO"
+                >
+                    UKOO
+                </button>
+
+                <button
+                    id="ukhh-button"
+                    type="button"
+                    class="airport-button"
+                    data-approach="UKHH"
+                >
+                    UKHH
+                </button>
+
+                <button
+                    id="ukdd-button"
+                    type="button"
+                    class="airport-button"
+                    data-approach="UKDD"
+                >
+                    UKDD
+                </button>
+            </div>
+        </div>
+
+
+        <!-- Airport operational information -->
+        <div id="airport-operations" class="airport-operations" hidden>
+            <div class="operations-header">
+                <div>
+                    <span class="operations-kicker">Airport information</span>
+                    <h3 id="airport-operations-title">Airport</h3>
+                    <span id="airport-operations-subtitle" class="operations-subtitle"></span>
+                </div>
+            </div>
+
+            <div class="operations-weather">
+                <span class="operations-kicker">Cached METAR</span>
+                <code id="airport-cached-metar" class="airport-cached-metar">METAR cache is warming up...</code>
+                <div id="airport-weather-meta" class="airport-weather-meta"></div>
+            </div>
+
+            <div class="recommendation-panel">
+                <span class="operations-kicker">Recommended configuration</span>
+                <div id="recommended-runway" class="recommendation-value">—</div>
+                <div id="recommendation-reason" class="recommendation-reason">
+                    Runway recommendation is not calculated yet.
+                </div>
+            </div>
+
+            <div class="atis-control-panel">
+                <div class="atis-control-header">
+                    <div>
+                        <span class="operations-kicker">ATIS control</span>
+                        <div id="atis-control-status" class="atis-control-status">No airport selected</div>
+                    </div>
+
+                    <button
+                        id="atis-keep-control-button"
+                        class="atis-control-button"
+                        type="button"
+                        hidden
+                    >
+                        Keep control
+                    </button>
+
+                    <button
+                        id="atis-control-button"
+                        class="atis-control-button"
+                        type="button"
+                        disabled
+                    >
+                        Take control
+                    </button>
+                </div>
+
+                <div id="atis-control-detail" class="atis-control-detail">
+                    Select an airport to view or take control of its shared ATIS.
+                </div>
+            </div>
+
+            <div class="active-configuration-panel">
+                <div class="active-configuration-header">
+                    <div>
+                        <span class="operations-kicker">Active configuration</span>
+                        <div id="active-configuration" class="active-configuration-value">—</div>
+                    </div>
+
+                    <button
+                        id="revert-recommended"
+                        class="revert-recommended-button"
+                        type="button"
+                        disabled
+                    >
+                        ✓ Following recommendation
+                    </button>
+                </div>
+
+                <div id="active-configuration-reason" class="active-configuration-reason">
+                    The active configuration follows the recommendation until the controller overrides it.
+                </div>
+            </div>
+
+            <div class="runway-section">
+                <span class="operations-kicker">Available runways</span>
+                <div id="runway-buttons" class="runway-buttons"></div>
+            </div>
+
+            <div id="runway-details" class="runway-details">
+                <span class="runway-details-placeholder">
+                    Select an airport configuration to see runway wind components.
+                </span>
+            </div>
+
+            <div id="runway-condition-control" class="runway-condition-control" hidden>
+                <label for="runway-condition">Runway condition for UKBB preferential runway limits</label>
+                <select id="runway-condition" class="runway-condition-select">
+                    <option value="dry">Dry</option>
+                    <option value="wet">Wet</option>
+                    <option value="contaminated">Contaminated</option>
+                </select>
+                <span class="runway-condition-note">
+                    Used only to evaluate the preferential-runway tailwind limit.
+                </span>
+            </div>
+        </div>
+
+        <!-- Approach Type -->
+        <div class="form-group">
+
+            <label>Approach Type</label>
+
+            <div class="approach-buttons">
+                <!-- Buttons are filtered dynamically to the active runway. -->
+                <button
+                    id="ils-approach-button"
+                    type="button"
+                    class="approach-button"
+                    data-approach="ils"
+                >
+                    ILS
+                </button>
+
+                <button
+                    id="parallel-approach-button"
+                    type="button"
+                    class="approach-button"
+                    data-approach="parallel"
+                >
+                    PARALLEL
+                </button>
+
+                <button
+                    id="vor-approach-button"
+                    type="button"
+                    class="approach-button"
+                    data-approach="vor"
+                >
+                    VOR
+                </button>
+
+                <button
+                    id="ndb-approach-button"
+                    type="button"
+                    class="approach-button"
+                    data-approach="ndb"
+                >
+                    NDB
+                </button>
+
+                <button
+                    id="visual-approach-button"
+                    type="button"
+                    class="approach-button"
+                    data-approach="visual"
+                >
+                    VISUAL
+                </button>
+            </div>
+
+            <div id="approach-availability-note" class="approach-availability-note">
+                Select an airport to see approaches available for the active runway.
+            </div>
+
+            <div id="parallel-ops-div" class="form-group", hidden>
+                <label>Parallel Approach</label>
+            </div>
+        </div>
+
+
+        <!-- Information line -->
+        <div class="form-group">
+
+            <label for="info-line">
+                Info line
+            </label>
+
+            <input
+                id="info-line"
+                class="text-input"
+                type="text"
+                placeholder="E.g. Birds reported in the vicinity of the aerodrome"
+            >
+
+        </div>
+
+
+        <!-- ATIS Version -->
+        <div class="form-group">
+
+            <label for="atis-letter">
+                ATIS Version letter
+            </label>
+
+            <input
+                id="atis-letter"
+                class="text-input short-input"
+                type="text"
+                maxlength="1"
+                placeholder="E.g. A"
+            >
+
+        </div>
+
+
+        <!-- Dynamic ATIS preview -->
+        <div class="dynamic-atis-panel">
+            <div class="dynamic-atis-header">
+                <div>
+                    <span class="operations-kicker">Dynamic ATIS</span>
+                    <h3>Generated ATIS preview</h3>
+                </div>
+
+                <button
+                    id="copy-atis"
+                    class="copy-button dynamic-atis-copy"
+                    type="button"
+                    disabled
+                >
+                    Copy ATIS
+                </button>
+            </div>
+
+            <pre id="dynamic-atis-output" class="dynamic-atis-output">Select an airport to generate ATIS.</pre>
+            <div id="dynamic-atis-meta" class="dynamic-atis-meta">
+                Uses the server-side 30-minute METAR cache.
+            </div>
+        </div>
+
+
+        <!-- Reset -->
+        <div class="actions">
+
+            <button
+                id="reset-button"
+                class="reset-button"
+                type="button"
+            >
+                RESET
+            </button>
+
+        </div>
+
+    </section>
+
+</main>
+
+</body>
+</html>
